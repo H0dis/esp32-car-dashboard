@@ -96,7 +96,7 @@ const V = {
       <h2>Ecranul</h2><div class="list"><div class="row" style="display:block;padding-top:14px"><label for="bright" style="display:flex;justify-content:space-between">Luminozitate<small id="brightV">${S.bright}%</small></label><input id="bright" type="range" min="5" max="100" value="${S.bright}" style="--p:${(S.bright - 5) / .95}%"></div>
         ${tog("dash", "Viteza ca pe bord", S.dash, "Ecranul arată cât arată și bordul")}${go("link", "Legătura cu mașina", LINKS[S.link])}</div>
       <h2>Placa</h2><div class="list">${go("wifi", "WiFi", "OBD-Studio")}${go("update", "Versiune", "2.0.0")}${go("reset", "Resetare", "")}</div>
-      <h2>Doar în machetă, cu date de exemplu</h2><div class="list">${tog("mFault", "Arată o eroare la motor", S.fault)}${tog("mOff", "Telefonul e departe de mașină", !S.online)}${go("setup", "Prima pornire", "")}</div></div>`;
+      <h2>Doar în machetă, cu date de exemplu</h2><div class="list">${go("linkTest", "Probă de legătură cu placa", "")}${tog("mFault", "Arată o eroare la motor", S.fault)}${tog("mOff", "Telefonul e departe de mașină", !S.online)}${go("setup", "Prima pornire", "")}</div></div>`;
   },
 };
 
@@ -297,5 +297,5 @@ addEventListener("hashchange", route);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => render(true), 150); });
 route();
 document.fonts?.ready.then(() => { if (S.tab === "masina") mapView($("mini"), { yaw: 2.42, pitch: .5, mini: true }); });
-window.App = { S, A, setup, openTrip, openMap, slotSheet, render };  // tests and screenshots
+window.App = { S, A, setup, openTrip, openMap, slotSheet, render, push, backBtn };  // tests and screenshots
 }
