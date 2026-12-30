@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#131316">
+<title>Test Bluetooth</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../app/icons/192.png">
+<style>
+@font-face{font-family:'IBM Plex Sans';src:url(../app/fonts/plex-sans.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(../app/fonts/condensed-700.woff2) format('woff2');font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#131316;color:#F3F2EF;font:16px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+main{min-height:100%;max-width:430px;margin:auto;display:flex;flex-direction:column;gap:20px;padding:calc(32px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+h1{margin:0;font:700 44px/.92 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase}
+p{margin:0;color:#A4A4AC}
+dl{margin:0;background:#1E1E22;border-radius:16px;padding:4px 16px}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid #303036}
+dl div:first-child{border:0}
+dt{color:#A4A4AC}dd{margin:0;font-weight:600;text-align:end}
+#msg.bad{color:#FF7A70}
+button{margin-top:auto;height:56px;border:0;border-radius:16px;background:#FFAA00;color:#121214;font:600 17px 'IBM Plex Sans',system-ui,sans-serif}
+button:disabled{background:#2A2A30;color:#A4A4AC}
+:focus-visible{outline:2px solid #FFAA00;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">Caută placa</h1>
+<p id="msg" role="status">Pornește placa și stai lângă ea</p>
+<dl id="facts" hidden></dl>
+<button id="go">Conectează</button>
+</main>
+<script>
+const SERVICE = "7a1e0001-5c2b-4f0e-9d43-1b6f0c8e2a90", INFO = "7a1e0002-5c2b-4f0e-9d43-1b6f0c8e2a90", BLOCK = "7a1e0003-5c2b-4f0e-9d43-1b6f0c8e2a90";
+const $ = id => document.getElementById(id), go = $("go");
+let device = null;
+const say = (title, text, bad) => { $("title").textContent = title; $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; };
+const facts = rows => { $("facts").replaceChildren(...rows.map(([k, v]) => { const d = document.createElement("div"), t = document.createElement("dt"), b = document.createElement("dd"); t.textContent = k; b.textContent = v; d.append(t, b); return d; })); $("facts").hidden = !rows.length; };
+const secs = t => ((performance.now() - t) / 1000).toFixed(1).replace(".", ",") + " s";
+
+if (!navigator.bluetooth) {
+  say("Fără Bluetooth", /iPhone|iPad/.test(navigator.userAgent) ? "Safari nu are Bluetooth. Deschide pagina în Bluefy" : "Deschide pagina în Chrome", true);
+  go.disabled = true;
+}
+
+go.onclick = async () => {
+  go.disabled = true; facts([]);
+  let step = "căutare";
+  try {
+    say("Caută placa", "Alege „Studio” din listă");
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE] }] });
+    device.ongattserverdisconnected = () => { say("Deconectat", "Legătura cu placa s-a închis"); go.disabled = false; };
+    step = "conectare"; say("Mă conectez", device.name || "");
+    let t = performance.now();
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    const info = await service.getCharacteristic(INFO), block = await service.getCharacteristic(BLOCK);
+    const joined = secs(t);
+    step = "citire"; say("Citesc", "Rămâi lângă placă");
+    const board = JSON.parse(new TextDecoder().decode(await info.readValue()));
+    t = performance.now();
+    let got = 0;
+    for (let k = 0; k < 20; k++) {
+      const v = await block.readValue();
+      for (let i = 0; i < v.byteLength; i++) if (v.getUint8(i) !== (i & 255)) throw new Error("date greșite la " + i);
+      got += v.byteLength;
+    }
+    const speed = got / 1024 / ((performance.now() - t) / 1000);
+    say("Merge", "Placa răspunde prin Bluetooth");
+    facts([["Placa", board.name], ["Versiune", board.fw], ["Conectare", joined], ["Viteză", speed.toFixed(1).replace(".", ",") + " KB/s"], ["Date citite", got + " B"], ["Memorie liberă pe placă", Math.round(board.ram / 1024) + " KB"]]);
+  } catch (e) {
+    if (e.name === "NotFoundError") say("Caută placa", "Nicio placă aleasă");
+    else say("Nu merge", "La " + step + ": " + (e.message || e.name), true);
+    if (device && device.gatt.connected) { device.ongattserverdisconnected = null; device.gatt.disconnect(); }
+  }
+  go.disabled = false;
+};
+</script>
+</body>
+</html>
