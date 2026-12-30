@@ -74,7 +74,7 @@ function widget(w, th, car) {
       at(`left:6px;top:4px;font-size:14px;color:${th.dim}`, esc(cap)) + at("right:6px;top:4px;font-size:14px", val);
   }
   if (w.type === "label") return at(`inset:0;display:flex;align-items:center;justify-content:${{ center: "center", right: "flex-end" }[w.align] || "flex-start"};font-size:${px(w.font || 16)}px;color:${col(w.color || "text")}`, esc(w.text));
-  if (w.type === "status") return at(`inset:0;display:flex;align-items:center;gap:6px;font-size:12px;color:${th.dim}`, `<i style="width:10px;height:10px;border-radius:5px;background:#30D158"></i>CAN 500k 11-bit`);
+  if (w.type === "status") return at(`inset:0;display:flex;align-items:center;gap:6px;font-size:12px;color:${th.dim}`, `<i style="width:10px;height:10px;border-radius:5px;background:#30D158"></i>${esc(car.link || "CAN 500k 11-bit")}`);
   if (w.type === "box") return at(`inset:0;background:${col(w.color || "border")}`, "");
   if (w.type === "enginemap") return engineMap(w, th, car);
   return "";
