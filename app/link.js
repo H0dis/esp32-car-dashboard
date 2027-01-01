@@ -46,7 +46,7 @@ async function say(text, ms) {
     for (let at = 0; at === 0 || at < all.length; at += PIECE) {
       const part = all.subarray(at, at + PIECE), out = new Uint8Array(part.length + 1);
       out[0] = (at ? 0 : 1) | (at + PIECE >= all.length ? 2 : 0); out.set(part, 1);
-      await asks.writeValueWithResponse(out);
+      await (asks.writeValueWithResponse ? asks.writeValueWithResponse(out) : asks.writeValue(out));
       waiting?.alive();
     }
     return await answer;
@@ -71,9 +71,11 @@ function drop() { try { device?.gatt.disconnect(); } catch { } gone(); }
 
 async function connect(pair) {
   const server = await limit(device.gatt.connect(), 20000, "Placa nu răspunde");
-  const service = await server.getPrimaryService(SERVICE), reply = await service.getCharacteristic(REPLY);
-  asks = await service.getCharacteristic(ASK);
-  reply.oncharacteristicvaluechanged = piece;
+  let reply;
+  // an iPhone may keep the list of services of an older board program, and then these are not in it
+  try { const service = await server.getPrimaryService(SERVICE); reply = await service.getCharacteristic(REPLY); asks = await service.getCharacteristic(ASK); }
+  catch (e) { throw e.name === "NotFoundError" ? fail("serviciu lipsă", 410) : e; }
+  reply.addEventListener("characteristicvaluechanged", piece);
   await reply.startNotifications();
   open = true; line = Promise.resolve();
   if ((await say("HELLO " + key(), 8000)).status === 200) return;
@@ -91,7 +93,7 @@ async function start(pick) {
   if (!bt) throw fail("no bluetooth", 501);
   if (open) return true;
   if (!device && !pick) {
-    const list = bt.getDevices ? await bt.getDevices().catch(() => []) : [];
+    const list = bt.getDevices ? await limit(bt.getDevices(), 3000, "").catch(() => []) : [];
     let id = null; try { id = localStorage["obd.board"]; } catch { }
     device = list.find(d => d.id === id) || null;
   }
@@ -100,7 +102,7 @@ async function start(pick) {
     device = await bt.requestDevice({ filters: [{ services: [SERVICE] }] });
     try { localStorage["obd.board"] = device.id; } catch { }
   }
-  device.ongattserverdisconnected = gone;
+  device.addEventListener("gattserverdisconnected", gone);
   // a board that does not answer is not kept: the next tap shows the list again
   try { await connect(pick); } catch (e) { open = false; drop(); if (pick) device = null; throw e; }
   return true;

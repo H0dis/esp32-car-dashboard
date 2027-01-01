@@ -116,7 +116,7 @@ const waiting = () => {
   const page = (h, p, rest) => `<header class="night low blank"><img class="mark" src="codriver.svg" alt="Codriver"><h1>${h}</h1><p>${p}</p>${rest}</header>`;
   if (joining) return page(joining, joining === PERMIT ? "Ecranul te întreabă o singură dată pentru telefonul ăsta" : "Stai lângă ecran", i("again", "spin"));
   const sample = `<button class="btn ghost" data-act="sample">Vezi un exemplu</button>`;
-  if (!Link.has()) return page("Fără<br>Bluetooth", iPhone ? "Safari nu are Bluetooth. Pe iPhone deschide pagina în Bluefy" : "Deschide pagina în Chrome, pe telefon", sample);
+  if (!Link.has() && !iPhone) return page("Fără<br>Bluetooth", "Deschide pagina în Chrome, pe telefon", sample);
   return page("Conectează<br>ecranul", problem || "Pornește ecranul din mașină și stai lângă el", `<button class="btn w" data-act="join">${problem ? "Încearcă din nou" : "Conectează"}</button>${sample}`);
 };
 
@@ -289,7 +289,7 @@ Object.assign(A, {
   back: () => { $("page").hidden = true; $("page").innerHTML = ""; }, map: openMap, battery: openBattery, trip: e => openTrip(+e.id),
   month: () => { S.range = 30; S.day = null; if (S.tab === "drumuri") render(); else location.hash = "drumuri"; }, range: e => { S.range = +e.v; S.day = null; render(true); }, day: e => { S.day = S.day === +e.v ? null : +e.v; render(true); },
   conn: () => D.mode === "board" ? sheet(`<h3>Ecranul e conectat</h3><p>Prin Bluetooth, la ${esc(D.info.name || "ecran")}</p><button class="btn" data-act="close">Gata</button>`) : join(true),
-  join: () => { closeSheet(); join(true); }, sample: () => { use(Data.sample()); render(); },
+  join: () => { closeSheet(); join(true); }, reload: () => location.reload(), sample: () => { use(Data.sample()); render(); },
   read: async () => {
     if (S.reading || locked()) return;
     S.reading = true; render(true);
@@ -399,13 +399,16 @@ const PERMIT = "Apasă Permite<br>pe ecran", NOT_LET_IN = "Telefonul n-a fost ac
 const pills = () => document.querySelectorAll(".pill").forEach(p => { p.outerHTML = pill(); });
 const step = t => { joining = t; if (!D) render(); else pills(); };
 const needLink = () => sheet(Link.has() ? `<h3>Conectează ecranul</h3><p>Schimbările se fac lângă mașină, cu ecranul pornit</p><button class="btn acc" data-act="join">Conectează</button>` : noLink());
-const noLink = () => `<h3>Fără Bluetooth</h3><p>${iPhone ? "Safari nu are Bluetooth. Pe iPhone deschide pagina în Bluefy" : "Deschide pagina în Chrome, pe telefon"}</p><button class="btn" data-act="close">Gata</button>`;
+// Safari has no Bluetooth of its own: the free beacio extension gives it one, in a normal tab only
+const noLink = () => !iPhone ? `<h3>Fără Bluetooth</h3><p>Deschide pagina în Chrome, pe telefon</p><button class="btn" data-act="close">Gata</button>`
+  : navigator.standalone ? `<h3>Deschide în Safari</h3><p>Conectarea merge dintr-o filă de Safari, nu de la iconița de pe ecranul principal</p><button class="btn" data-act="close">Gata</button>`
+  : `<h3>Pornește beacio</h3><p>Safari ajunge la ecran prin extensia gratuită beacio. După ce o instalezi, pornește-o din meniul paginii, la Extensii, apoi reîncarcă pagina</p><a class="btn acc" href="https://apps.apple.com/app/id6761301368" target="_blank" rel="noopener">Vezi în App Store</a><button class="btn" data-act="reload">Reîncarcă pagina</button>`;
 
 // Links to the board and reads everything. pick: the driver tapped, so the phone may show its list;
 // otherwise only a board already known is tried, and nothing is said when it is not around.
 async function join(pick) {
   if (joining) return;
-  if (!Link.has()) return pick && D && sheet(noLink());
+  if (!Link.has()) return pick && sheet(noLink());
   problem = "";
   if (pick || Link.known()) step("Mă<br>conectez");
   try {
@@ -418,7 +421,7 @@ async function join(pick) {
     use(d); render(true);
   } catch (e) {
     joining = "";
-    const said = e.name === "NotFoundError" ? "" : e.status === 403 ? NOT_LET_IN : e.status === 401 ? "Ecranul nu mai știe telefonul ăsta. Apasă Conectează și apoi Permite pe ecran" : "Ecranul nu răspunde. Vezi dacă e pornit și stai lângă el";
+    const said = e.name === "NotFoundError" ? "" : e.status === 403 ? NOT_LET_IN : e.status === 410 ? "Telefonul ține minte o versiune veche a ecranului. Repornește telefonul și încearcă din nou" : e.status === 401 ? "Ecranul nu mai știe telefonul ăsta. Apasă Conectează și apoi Permite pe ecran" : "Ecranul nu răspunde. Vezi dacă e pornit și stai lângă el";
     if (!$("sheet").hidden && $("sheet").querySelector(".spin")) closeSheet();
     problem = said;
     if (D) { pills(); if (said && pick) e.status === 403 ? sheet(`<h3>Nu te-a lăsat ecranul</h3><p>${said}</p><button class="btn" data-act="close">Gata</button>`) : toast(said); } else if ($("setup").hidden) render();
