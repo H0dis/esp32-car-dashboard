@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "OBD Studio",
-  "short_name": "OBD Studio",
+  "name": "Codriver",
+  "short_name": "Codriver",
   "lang": "ro",
   "start_url": "./",
   "scope": "./",

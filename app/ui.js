@@ -8,7 +8,7 @@ const I = {
   erori: "M12 4l9 15.5H3zM12 10v4M12 16.8h.01", ecran: "M3 6.5h18v11H3zM7 14v-1.5M10.5 14v-3M14 14v-4.5M17.5 14V9.5",
   setari: "M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
   next: "M9 6l6 6-6 6", back: "M15 5l-7 7 7 7", check: "M5 12.5l4.5 4.5L19 7.5", again: "M20 12a8 8 0 1 1-2.5-5.8M20 3.5v4h-4", search: "M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0M15.5 15.5L20 20",
-  grip: "M5 9h14M5 15h14", trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7", photo: "M4 7h3.5L9 5h6l1.5 2H20v12H4zM8.8 12.7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0",
+  grip: "M5 9h14M5 15h14", plus: "M12 5v14M5 12h14", trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7", photo: "M4 7h3.5L9 5h6l1.5 2H20v12H4zM8.8 12.7a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0",
 };
 const i = (k, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
 const ACCENTS = [["#FFAA00", "Chihlimbar"], ["#FF453A", "Roșu"], ["#30D158", "Verde"], ["#32D2E6", "Turcoaz"], ["#F2F2F2", "Alb"]];

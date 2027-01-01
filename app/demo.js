@@ -48,7 +48,7 @@ const OLD = [
   { code: "P0012", title: "Ax came admisie, calare întârziată", note: "Verifică electrovalva VANOS și nivelul uleiului", gone: "Ștearsă 3 sep" },
 ];
 const DEMO = window.DEMO = {
-  mode: "sample", at: Date.now(), info: { fw: "2.0.0", name: "Studio" }, layout: null, set: { bright: 80, dash: true, link: 0 }, running: false,
+  mode: "sample", at: Date.now(), info: { fw: "2.1.0", name: "Codriver" }, layout: null, set: { bright: 80, dash: true, link: 0, night: true, nightLevel: 25 }, running: false,
   car: { make: "BMW", name: "Seria 3 Coupé", code: "E92", engine: "325i", hp: 218, nm: 250, nmAt: "2.750", year: 2007, fuel: "Benzină", tank: 61, photo: "e92.webp", map: { x: MAP_X, y: MAP_Y, nm, known: nm.flat().filter(v => v != null).length } },
   fuel: 66, volts: 12.6,
   cranks: [10.6, 10.8, 10.5, 10.5, 10.4, 10.8, 10.6, 10.5, 10.3, 10.5, 10.7, 10.6, 10.5, 10.4],

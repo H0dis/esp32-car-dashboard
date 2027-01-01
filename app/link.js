@@ -1,6 +1,7 @@
 // The Bluetooth link with the board (src/net/phone.cpp has the other end and the format of a message).
 // One question at a time: ask("GET /api/car") gives the answer or throws an Error with .status.
-//   join(pick)  pick = true: from a tap, the phone lists the boards around; false: only one it already knows
+//   join(pick)  pick = true: from a tap, the phone lists the boards around and a new one asks the driver
+//               on its display; false: only a board that already knows this phone
 //   on.lost     called when an open link drops
 {
 const SERVICE = "7a1e0001-5c2b-4f0e-9d43-1b6f0c8e2a90", ASK = "7a1e0004-5c2b-4f0e-9d43-1b6f0c8e2a90", REPLY = "7a1e0005-5c2b-4f0e-9d43-1b6f0c8e2a90";
@@ -68,7 +69,7 @@ function gone() {
 }
 function drop() { try { device?.gatt.disconnect(); } catch { } gone(); }
 
-async function connect() {
+async function connect(pair) {
   const server = await limit(device.gatt.connect(), 20000, "Placa nu răspunde");
   const service = await server.getPrimaryService(SERVICE), reply = await service.getCharacteristic(REPLY);
   asks = await service.getCharacteristic(ASK);
@@ -76,10 +77,16 @@ async function connect() {
   await reply.startNotifications();
   open = true; line = Promise.resolve();
   if ((await say("HELLO " + key(), 8000)).status === 200) return;
+  if (!pair) throw fail("telefon necunoscut", 401);             // nothing pops up on the board without a tap here
   on.step?.("Apasă Permite pe ecranul din mașină");
   if ((await say("PAIR " + key(), 50000)).status !== 200) throw fail("Telefonul nu a fost acceptat pe ecran", 403);
 }
-async function join(pick) {
+let joining = null;                                            // one attempt at a time
+function join(pick) {
+  if (joining) return pick ? joining.catch(() => false).then(ok => ok || join(true)) : joining;   // a tap is not lost
+  return joining = start(pick).finally(() => { joining = null; });
+}
+async function start(pick) {
   const bt = navigator.bluetooth;
   if (!bt) throw fail("no bluetooth", 501);
   if (open) return true;
@@ -95,7 +102,7 @@ async function join(pick) {
   }
   device.ongattserverdisconnected = gone;
   // a board that does not answer is not kept: the next tap shows the list again
-  try { await connect(); } catch (e) { open = false; drop(); if (pick) device = null; throw e; }
+  try { await connect(pick); } catch (e) { open = false; drop(); if (pick) device = null; throw e; }
   return true;
 }
 window.Link = { join, ask, drop, on, has: () => !!navigator.bluetooth, isOpen: () => open, known: () => !!device };
